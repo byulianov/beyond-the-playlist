@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond the Playlist — Exploring Music Through Albums</title>
+<meta name="author" content="Nikita Ulianov">
+<style>
+/* ===== TOKENS ===== */
+:root{
+  --ink:#141216; --ink2:#1d1a20; --line:rgba(236,231,223,.16);
+  --bone:#ece7df; --mute:#a39ea8; --lav:#b9a7ee; --pink:#dba3b5;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{background:var(--ink);color:var(--bone);font-family:var(--sans);line-height:1.6;padding-bottom:96px;overflow-x:hidden}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.02;letter-spacing:-.02em}
+h2{font-size:clamp(2.4rem,6vw,5rem)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+section{padding:clamp(72px,12vw,150px) 0;border-top:1px solid var(--line)}
+.kicker{color:var(--lav);font-size:.8rem;letter-spacing:.14em;margin-bottom:18px}
+.lead{color:var(--mute);max-width:52ch;margin-top:20px}
+.btn{display:inline-block;border:1px solid var(--bone);padding:14px 28px;letter-spacing:.12em;font-size:.82rem;transition:background .25s,color .25s,border-color .25s}
+.btn:hover{background:var(--bone);color:var(--ink)}
+.btn.fill{background:var(--lav);border-color:var(--lav);color:var(--ink)}
+.btn.fill:hover{background:var(--pink);border-color:var(--pink)}
+
+/* ===== NAV ===== */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(20px,4vw,48px);background:rgba(20,18,22,.88);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+nav b{font-family:var(--serif);font-weight:400;font-size:1.05rem}
+nav ul{display:flex;gap:22px;list-style:none;font-size:.8rem}
+nav ul a{text-decoration:none;color:var(--mute);transition:color .2s}
+nav ul a:hover{color:var(--bone)}
+@media(max-width:820px){nav ul{gap:12px;overflow-x:auto;max-width:62vw}nav ul a{white-space:nowrap}}
+
+/* ===== HERO ===== */
+#hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;border-top:0;padding-top:110px}
+.marquee{position:absolute;left:0;bottom:6%;white-space:nowrap;font-family:var(--serif);font-size:clamp(5rem,16vw,15rem);color:transparent;-webkit-text-stroke:1px rgba(185,167,238,.28);animation:slide 60s linear infinite;pointer-events:none}
+@keyframes slide{to{transform:translateX(-50%)}}
+.orb{position:absolute;right:-8vw;top:12%;width:clamp(260px,40vw,560px);aspect-ratio:1;border-radius:50%;border:1px solid var(--pink);opacity:.5;animation:spin 40s linear infinite}
+.orb::after{content:"";position:absolute;inset:14%;border-radius:50%;border:1px solid var(--lav)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#hero h1{font-size:clamp(3.4rem,11vw,10rem);position:relative}
+#hero h1 span{display:block;padding-left:clamp(0px,9vw,140px)}
+.sub{font-family:var(--serif);font-style:italic;font-size:clamp(1.2rem,2.6vw,2rem);color:var(--pink);margin:24px 0 0 clamp(0px,9vw,140px)}
+.intro{max-width:46ch;margin:28px 0 36px clamp(0px,9vw,140px);color:var(--mute);font-size:1.05rem}
+#hero .btn{margin-left:clamp(0px,9vw,140px);position:relative}
+
+/* ===== GALLERY ===== */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(28px,4vw,56px) 28px;margin-top:64px}
+.album{grid-column:span 4}
+.album:nth-child(3n+2){margin-top:64px}
+.album:nth-child(3n){margin-top:28px}
+.album:nth-child(5n+1){grid-column:span 5}
+.cover{position:relative;aspect-ratio:1;background:var(--ink2);border:1px solid var(--line);overflow:hidden;cursor:pointer;width:100%}
+.cover img{width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.cover:hover img{transform:scale(1.04)}
+.cover .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mute);font-size:.8rem;z-index:0}
+.cover img{position:relative;z-index:1}
+.album h3{font-size:1.7rem;margin-top:18px}
+.album .by{color:var(--lav);font-size:.9rem;margin-top:4px}
+.album p{color:var(--mute);font-size:.92rem;margin:10px 0 16px;max-width:38ch}
+.album .btn{padding:10px 20px;font-size:.75rem}
+@media(max-width:900px){.album,.album:nth-child(5n+1){grid-column:span 6;margin-top:0!important}}
+@media(max-width:560px){.album,.album:nth-child(5n+1){grid-column:span 12}}
+
+/* ===== MODAL ===== */
+dialog{margin:auto;width:min(1000px,94vw);max-height:92vh;overflow:auto;background:var(--ink2);color:var(--bone);border:1px solid var(--line);padding:0}
+dialog::backdrop{background:rgba(8,6,10,.85)}
+dialog[open]{animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:translateY(16px)}}
+.m-body{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(20px,4vw,48px);padding:clamp(20px,4vw,48px)}
+@media(max-width:760px){.m-body{grid-template-columns:1fr}}
+.m-body h3{font-size:clamp(2rem,4vw,3rem)}
+.m-body dl{margin-top:24px}
+.m-body dt{color:var(--pink);font-family:var(--serif);font-style:italic;font-size:1.15rem;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.m-body dd{color:var(--mute)}
+.x{position:absolute;top:12px;right:16px;font-size:2rem;line-height:1;z-index:2;color:var(--bone)}
+.m-actions{margin-top:28px}
+
+/* ===== PLAYER ===== */
+#player-sec .tracks{margin-top:48px;border-top:1px solid var(--line)}
+.tr{display:grid;grid-template-columns:48px 1fr auto;gap:16px;align-items:center;width:100%;text-align:left;padding:16px 4px;border-bottom:1px solid var(--line);transition:background .2s,padding .2s}
+.tr:hover{background:rgba(185,167,238,.07);padding-left:14px}
+.tr.on{color:var(--lav)}
+.tr small{color:var(--mute)}
+.mini{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(20,18,22,.96);border-top:1px solid var(--line);backdrop-filter:blur(10px);display:grid;grid-template-columns:minmax(0,260px) 1fr minmax(0,150px);gap:20px;align-items:center;padding:10px clamp(14px,3vw,36px)}
+.now{display:flex;gap:12px;align-items:center;min-width:0}
+.now .art{width:52px;height:52px;flex:none;background:var(--ink2);border:1px solid var(--line);overflow:hidden}
+.now img{width:100%;height:100%;object-fit:cover}
+.now div{min-width:0}
+.now b{display:block;font-weight:400;font-family:var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.btns{display:flex;justify-content:center;gap:10px;align-items:center}
+.btns button{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;transition:border-color .2s,background .2s}
+.btns button:hover{border-color:var(--lav)}
+.btns #pp{width:44px;height:44px;background:var(--lav);color:var(--ink);border-color:var(--lav)}
+.bar{display:grid;grid-template-columns:42px 1fr 42px;gap:10px;font-size:.75rem;color:var(--mute);align-items:center}
+.bar span:last-child{text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--line);outline-offset:6px;cursor:pointer;background:linear-gradient(var(--lav),var(--lav)) 0/var(--p,0%) 100% no-repeat,var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--bone)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--bone);border:0}
+.vol{display:flex;gap:8px;align-items:center;font-size:.75rem;color:var(--mute)}
+#msg{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--pink);color:var(--ink);font-size:.8rem;padding:6px 14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#msg.show{opacity:1}
+@media(max-width:720px){.mini{grid-template-columns:1fr;gap:6px}.vol{display:none}.now .art{width:40px;height:40px}.now{justify-content:center}}
+
+/* ===== QUIZ ===== */
+#quiz-box{margin-top:56px;max-width:760px;min-height:400px;border:1px solid var(--line);padding:clamp(24px,5vw,56px);position:relative}
+.prog{display:flex;align-items:center;gap:14px;color:var(--mute);font-size:.85rem}
+.prog i{flex:1;height:2px;background:var(--line);position:relative}
+.prog i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:var(--lav);transition:width .5s}
+.q{transition:opacity .35s,transform .35s}
+.q.out{opacity:0;transform:translateX(-24px)}
+.q h3{font-size:clamp(1.8rem,4vw,2.8rem);margin:32px 0 26px}
+.opts{display:flex;flex-wrap:wrap;gap:12px}
+.opts button{border:1px solid var(--line);padding:14px 24px;transition:all .25s}
+.opts button:hover{border-color:var(--pink);color:var(--pink);transform:translateY(-3px)}
+.res h3{font-size:clamp(2rem,5vw,3.4rem);color:var(--pink);margin:24px 0 14px}
+.res p{color:var(--mute);margin-bottom:28px}
+
+/* ===== INSIGHTS ===== */
+.note{color:var(--pink);font-size:.85rem;margin-top:14px}
+.charts{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;gap:clamp(28px,4vw,56px);margin-top:60px}
+@media(max-width:960px){.charts{grid-template-columns:1fr}}
+.charts h3{font-size:1.5rem;margin-bottom:22px}
+.row{margin-bottom:18px}
+.row div{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:6px}
+.row i{display:block;height:5px;background:var(--line)}
+.row i b{display:block;height:100%;width:0;background:var(--lav);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.row:nth-child(even) i b{background:var(--pink)}
+.ring{width:min(100%,260px);display:block;margin:0 auto 20px}
+.ring circle{fill:none;stroke-width:14}
+.ring .seg{transition:stroke-dasharray 1.6s cubic-bezier(.2,.7,.2,1)}
+.leg{list-style:none;font-size:.88rem}
+.leg li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.leg li::before{content:"";width:10px;height:10px;margin:6px 10px 0 0;background:var(--c)}
+.leg li span{flex:1}
+
+/* ===== COMPARE ===== */
+.cmp{display:grid;grid-template-columns:1fr 1.3fr;gap:clamp(28px,5vw,72px);margin-top:56px;align-items:start}
+@media(max-width:820px){.cmp{grid-template-columns:1fr}}
+.pick{list-style:none;border-top:1px solid var(--line)}
+.pick button{width:100%;text-align:left;display:flex;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);transition:padding .25s,color .25s}
+.pick button:hover{padding-left:14px}
+.pick button[aria-pressed=true]{color:var(--lav);padding-left:14px}
+.pick img{width:40px;height:40px;object-fit:cover;background:var(--ink2)}
+.pick small{display:block;color:var(--mute)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:end}
+@media(max-width:560px){.stage{grid-template-columns:1fr}}
+.stage .cover{cursor:default}
+.stage h3{font-size:2.2rem;margin-top:6px}
+.big{font-family:var(--serif);font-size:clamp(4rem,9vw,7rem);color:var(--pink);line-height:1;margin-top:20px}
+.meter{height:3px;background:var(--line);margin:8px 0}
+.meter b{display:block;height:100%;background:var(--lav);width:0;transition:width .8s}
+
+/* ===== FINAL ===== */
+#final{text-align:center;min-height:90vh;display:flex;align-items:center}
+#final h2{font-size:clamp(2.6rem,9vw,8rem)}
+#final p{color:var(--mute);max-width:44ch;margin:28px auto}
+.lfl{font-family:var(--serif);font-style:italic;color:var(--lav);font-size:clamp(1.6rem,4vw,3rem);margin:20px 0 40px;letter-spacing:.06em}
+footer{padding:28px;text-align:center;color:var(--mute);font-size:.8rem;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- ===== NAVIGATION ===== -->
+<nav>
+  <b>Beyond the Playlist</b>
+  <ul>
+    <li><a href="#albums">Albums</a></li>
+    <li><a href="#player-sec">Player</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+    <li><a href="#insights">Insights</a></li>
+    <li><a href="#compare">Compare</a></li>
+    <li><a href="#final">Finale</a></li>
+  </ul>
+</nav>
+
+<!-- ===== SECTION 01: HERO ===== -->
+<header id="hero">
+  <div class="orb" aria-hidden="true"></div>
+  <div class="marquee" aria-hidden="true">Sound · Lyrics · Image · Atmosphere · Emotion · Sound · Lyrics · Image · Atmosphere · Emotion ·</div>
+  <div class="wrap">
+    <h1><span>BEYOND</span><span>THE</span><span>PLAYLIST</span></h1>
+    <p class="sub">Exploring Music Through Albums</p>
+    <p class="intro">“An album is more than a collection of songs. It is a complete artistic world shaped by sound, visuals, storytelling and emotion.”</p>
+    <a class="btn fill" href="#albums" id="explore">EXPLORE THE PROJECT</a>
+    <p class="intro" style="margin-top:28px;font-size:.85rem">Made and designed by Nikita Ulianov</p>
+  </div>
+</header>
+
+<!-- ===== SECTION 02: ALBUM COLLECTION ===== -->
+<section id="albums">
+  <div class="wrap">
+    <p class="kicker">The collection</p>
+    <h2>Six albums,<br>six worlds.</h2>
+    <p class="lead">Open an album to read about its concept, sound and visual identity.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<dialog id="modal" aria-labelledby="m-title">
+  <button class="x" id="m-close" aria-label="Close album panel">×</button>
+  <div class="m-body">
+    <div class="cover" style="cursor:default"><div class="ph" id="m-ph"></div><img id="m-img" alt=""></div>
+    <div>
+      <p class="kicker" id="m-artist"></p>
+      <h3 id="m-title"></h3>
+      <dl>
+        <dt>Concept</dt><dd id="m-concept"></dd>
+        <dt>Sound</dt><dd id="m-sound"></dd>
+        <dt>Visual identity</dt><dd id="m-visual"></dd>
+      </dl>
+      <div class="m-actions"><button class="btn fill" id="m-play">PLAY THIS TRACK</button></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===== SECTION 03: PLAYER (full list; the mini-player is fixed at the bottom) ===== -->
+<section id="player-sec">
+  <div class="wrap">
+    <p class="kicker">Listen</p>
+    <h2>Press play.<br>Keep scrolling.</h2>
+    <p class="lead">The player stays at the bottom of the screen in every section. Nothing plays until you choose it.</p>
+    <div class="tracks" id="tracks"></div>
+  </div>
+</section>
+
+<!-- ===== SECTION 04: LISTENING QUIZ ===== -->
+<section id="quiz">
+  <div class="wrap">
+    <p class="kicker">Listening experience</p>
+    <h2>Three questions.<br>Thirty seconds.</h2>
+    <p class="lead">Answers stay in your browser. Nothing is saved or sent anywhere.</p>
+    <div id="quiz-box" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===== SECTION 05: AUDIENCE INSIGHTS ===== -->
+<section id="insights">
+  <div class="wrap">
+    <p class="kicker">ILLUSTRATIVE AUDIENCE INSIGHTS</p>
+    <h2>What listeners<br>might feel.</h2>
+    <p class="note">These figures are illustrative and are not based on a representative survey.</p>
+    <div class="charts">
+      <div><h3>First impressions</h3><div class="bars" data-set="0"></div></div>
+      <div><h3>What listeners notice most</h3><div class="bars" data-set="1"></div></div>
+      <div>
+        <h3>Would they explore the full album?</h3>
+        <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="Illustrative ring chart: Definitely 58%, Maybe 30%, Probably not 12%">
+          <g transform="rotate(-90 60 60)" id="ring"></g>
+        </svg>
+        <ul class="leg" id="leg"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 06: ALBUM COMPARISON ===== -->
+<section id="compare">
+  <div class="wrap">
+    <p class="kicker">Compare</p>
+    <h2>Choose an album.</h2>
+    <p class="note">Audience-interest values are fictional demonstration numbers (illustrative).</p>
+    <div class="cmp">
+      <ul class="pick" id="pick"></ul>
+      <div class="stage" id="stage" aria-live="polite">
+        <div class="cover"><div class="ph" id="c-ph"></div><img id="c-img" alt=""></div>
+        <div>
+          <p class="by" style="color:var(--lav)" id="c-artist"></p>
+          <h3 id="c-title"></h3>
+          <p class="lead" style="margin-top:10px" id="c-desc"></p>
+          <div class="big"><span id="c-num">0</span>%</div>
+          <div class="meter"><b id="c-meter"></b></div>
+          <small style="color:var(--mute)">Illustrative audience interest</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 07: FINAL THOUGHT ===== -->
+<section id="final">
+  <div class="wrap">
+    <h2>WHAT MAKES AN ALBUM UNFORGETTABLE?</h2>
+    <p>Is it the music, the visuals, the emotions — or the combination of everything?</p>
+    <div class="lfl">LISTEN. LOOK. FEEL.</div>
+    <button class="btn fill" id="top">BACK TO THE BEGINNING</button>
+  </div>
+</section>
+<footer>Beyond the Playlist — a university English presentation project.<br>Made and designed by Nikita Ulianov.</footer>
+
+<!-- ===== MINI PLAYER ===== -->
+<div class="mini" role="region" aria-label="Music player">
+  <div id="msg" role="status"></div>
+  <div class="now">
+    <div class="art"><img id="p-img" alt=""></div>
+    <div><b id="p-title">Select a track</b><small id="p-artist">Beyond the Playlist</small></div>
+  </div>
+  <div class="ctl">
+    <div class="btns">
+      <button id="prev" aria-label="Previous track"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M2 2h2v10H2zM12 2v10L5 7z"/></svg></button>
+      <button id="pp" aria-label="Play"><svg id="ico" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1l10 6-10 6z"/></svg></button>
+      <button id="next" aria-label="Next track"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M10 2h2v10h-2zM2 2l7 5-7 5z"/></svg></button>
+    </div>
+    <div class="bar"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="dur">0:00</span></div>
+  </div>
+  <label class="vol">Vol <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+/* =====================================================
+   DATA — EDIT HERE. Cover/audio filenames are placeholders.
+   Descriptions are placeholders to be replaced by you.
+   ===================================================== */
+const ALBUMS = [
+  {artist:"RAYE", title:"THIS MUSIC MAY CONTAIN HOPE.", cover:"assets/covers/raye.jpg", audio:"assets/audio/track-1.mp3", interest:78,
+   short:"Placeholder: one sentence about this album.",
+   concept:"Placeholder: describe the album's central idea here.", sound:"Placeholder: describe the sound here.", visual:"Placeholder: describe the artwork and visual identity here."},
+  {artist:"Olivia Rodrigo", title:"you seem pretty sad for a girl so in love", cover:"assets/covers/olivia-rodrigo.jpg", audio:"assets/audio/track-2.mp3", interest:84,
+   short:"Placeholder: one sentence about this album.",
+   concept:"Placeholder: describe the album's central idea here.", sound:"Placeholder: describe the sound here.", visual:"Placeholder: describe the artwork and visual identity here."},
+  {artist:"ROSALÍA", title:"LUX", cover:"assets/covers/rosalia.jpg", audio:"assets/audio/track-3.mp3", interest:71,
+   short:"Placeholder: one sentence about this album.",
+   concept:"Placeholder: describe the album's central idea here.", sound:"Placeholder: describe the sound here.", visual:"Placeholder: describe the artwork and visual identity here."},
+  {artist:"Phoebe Bridgers", title:"LOST WEEKEND", cover:"assets/covers/phoebe-bridgers.jpg", audio:"assets/audio/track-4.mp3", interest:66,
+   short:"Placeholder: one sentence about this album.",
+   concept:"Placeholder: describe the album's central idea here.", sound:"Placeholder: describe the sound here.", visual:"Placeholder: describe the artwork and visual identity here."},
+  {artist:"Olivia Dean", title:"The Art of Loving", cover:"assets/covers/olivia-dean.jpg", audio:"assets/audio/track-5.mp3", interest:73,
+   short:"Placeholder: one sentence about this album.",
+   concept:"Placeholder: describe the album's central idea here.", sound:"Placeholder: describe the sound here.", visual:"Placeholder: describe the artwork and visual identity here."},
+  {artist:"Fontaines D.C.", title:"Dopamine Chamber", cover:"assets/covers/fontaines-dc.jpg", audio:"assets/audio/track-6.mp3", interest:62,
+   short:"Placeholder: one sentence about this album.",
+   concept:"Placeholder: describe the album's central idea here.", sound:"Placeholder: describe the sound here.", visual:"Placeholder: describe the artwork and visual identity here."}
+];
+const $ = id => document.getElementById(id);
+
+/* Cover helper: image with a text fallback shown behind it if the file is missing */
+function coverHTML(a, big){
+  return `<div class="ph">${a.cover}<br>(add your cover here)</div><img src="${a.cover}" alt="Cover of ${a.title} by ${a.artist}" onerror="this.style.display='none'">`;
+}
+
+/* ---------- Gallery ---------- */
+let openIdx = 0;
+ALBUMS.forEach((a,i)=>{
+  const el = document.createElement('article');
+  el.className = 'album';
+  el.innerHTML = `<button class="cover" aria-label="Open ${a.title}">${coverHTML(a)}</button>
+    <h3>${a.title}</h3><div class="by">${a.artist}</div><p>${a.short}</p>
+    <button class="btn" data-i="${i}">EXPLORE THE ALBUM</button>`;
+  el.querySelector('.cover').onclick = () => openAlbum(i);
+  el.querySelector('.btn').onclick = () => openAlbum(i);
+  $('grid').appendChild(el);
+});
+
+/* ---------- Modal ---------- */
+const modal = $('modal');
+function openAlbum(i){
+  openIdx = i; const a = ALBUMS[i];
+  $('m-img').style.display = ''; $('m-img').src = a.cover; $('m-img').alt = `Cover of ${a.title} by ${a.artist}`;
+  $('m-ph').innerHTML = a.cover;
+  $('m-artist').textContent = a.artist; $('m-title').textContent = a.title;
+  $('m-concept').textContent = a.concept; $('m-sound').textContent = a.sound; $('m-visual').textContent = a.visual;
+  modal.showModal();
+}
+$('m-img').onerror = function(){ this.style.display='none'; };
+$('m-close').onclick = () => modal.close();
+modal.addEventListener('click', e => { if(e.target === modal) modal.close(); }); // click backdrop to close
+$('m-play').onclick = () => { modal.close(); loadTrack(openIdx, true); };
+
+/* ---------- Audio player ---------- */
+const audio = $('audio'); let cur = -1;
+const fmt = s => isNaN(s) || !isFinite(s) ? '0:00' : Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const setFill = (el,pct) => el.style.setProperty('--p', pct+'%');
+let msgT;
+function say(t){ const m=$('msg'); m.textContent=t; m.classList.add('show'); clearTimeout(msgT); msgT=setTimeout(()=>m.classList.remove('show'),3500); }
+
+ALBUMS.forEach((a,i)=>{
+  const b = document.createElement('button');
+  b.className='tr'; b.dataset.i=i;
+  b.innerHTML = `<span>${String(i+1).padStart(2,'0')}</span><span>${a.title}<br><small>${a.artist}</small></span><span aria-hidden="true">▶</span>`;
+  b.onclick = () => loadTrack(i,true);
+  $('tracks').appendChild(b);
+});
+
+function loadTrack(i, play){
+  cur = (i + ALBUMS.length) % ALBUMS.length; const a = ALBUMS[cur];
+  audio.src = a.audio;
+  $('p-title').textContent = a.title; $('p-artist').textContent = a.artist;
+  $('p-img').style.display=''; $('p-img').src = a.cover; $('p-img').alt = '';
+  $('seek').value = 0; setFill($('seek'),0); $('cur').textContent='0:00'; $('dur').textContent='0:00';
+  document.querySelectorAll('.tr').forEach(t => t.classList.toggle('on', +t.dataset.i === cur));
+  if(play) audio.play().catch(()=>{});
+  updateIcon();
+}
+$('p-img').onerror = function(){ this.style.display='none'; };
+function toggle(){
+  if(cur < 0) return loadTrack(0,true);
+  audio.paused ? audio.play().catch(()=>say('Audio file not found: '+ALBUMS[cur].audio)) : audio.pause();
+}
+function updateIcon(){
+  const p = !audio.paused && cur>=0;
+  $('ico').innerHTML = p ? '<path d="M2 1h4v12H2zM8 1h4v12H8z"/>' : '<path d="M3 1l10 6-10 6z"/>';
+  $('pp').setAttribute('aria-label', p ? 'Pause' : 'Play');
+}
+$('pp').onclick = toggle;
+$('next').onclick = () => loadTrack(cur<0?0:cur+1, !audio.paused || cur<0);
+$('prev').onclick = () => { if(audio.currentTime>3) audio.currentTime=0; else loadTrack(cur<0?0:cur-1, !audio.paused); };
+audio.addEventListener('play',updateIcon); audio.addEventListener('pause',updateIcon);
+audio.addEventListener('ended',()=>loadTrack(cur+1,true));
+audio.addEventListener('loadedmetadata',()=>$('dur').textContent=fmt(audio.duration));
+audio.addEventListener('timeupdate',()=>{
+  if(!audio.duration) return;
+  const pct = audio.currentTime/audio.duration*100;
+  $('seek').value = pct; setFill($('seek'),pct); $('cur').textContent = fmt(audio.currentTime);
+});
+audio.addEventListener('error',()=>{ if(cur>=0){ say('Audio file not found: '+ALBUMS[cur].audio); updateIcon(); } });
+$('seek').oninput = e => { if(audio.duration) audio.currentTime = e.target.value/100*audio.duration; setFill(e.target,e.target.value); };
+$('vol').oninput = e => { audio.volume = +e.target.value; setFill(e.target, e.target.value*100); };
+audio.volume = .8; setFill($('vol'),80);
+
+/* ---------- Quiz (3 questions, local only) ---------- */
+const QS = [
+  {q:"What was your first impression?", o:["Emotional","Dreamy","Energetic","Mysterious","Experimental"]},
+  {q:"What caught your attention the most?", o:["Vocals","Instrumentals","Lyrics","Production","Overall atmosphere"]},
+  {q:"Would you listen to the full album?", o:["Definitely!","Maybe","Probably not"]}
+];
+const MOOD = {
+  Emotional:"You listen with your heart first. Albums that tell a feeling honestly stay with you.",
+  Dreamy:"You drift into sound. You love albums that feel like a place you can step into.",
+  Energetic:"You want momentum. An album should move you before it makes you think.",
+  Mysterious:"You are drawn to what is hidden. You replay albums to find the details.",
+  Experimental:"You chase the unexpected. For you, an album is a risk worth taking."};
+const FOCUS = {Vocals:"voice-led", Instrumentals:"instrument-led", Lyrics:"lyric-led", Production:"production-led", "Overall atmosphere":"atmosphere-led"};
+const FULL = {"Definitely!":"You would press play on the whole album.", Maybe:"You would give the full album a chance.", "Probably not":"You prefer a single track to the full record, and that is a valid way to listen."};
+let qi = 0, ans = [];
+function renderQ(){
+  const box = $('quiz-box');
+  if(qi >= QS.length) return renderResult();
+  const Q = QS[qi];
+  box.innerHTML = `<div class="prog"><span>${qi+1}/3</span><i style="--w:${qi/3*100}%"></i></div>
+    <div class="q"><h3>${Q.q}</h3><div class="opts"></div></div>`;
+  requestAnimationFrame(()=>box.querySelector('.prog i').style.setProperty('--w',(qi+1)/3*100+'%'));
+  Q.o.forEach(o=>{
+    const b = document.createElement('button'); b.textContent = o;
+    b.onclick = () => { ans.push(o); const q = box.querySelector('.q'); q.classList.add('out'); setTimeout(()=>{qi++; renderQ();},350); };
+    box.querySelector('.opts').appendChild(b);
+  });
+}
+function renderResult(){
+  const [m,f,l] = ans;
+  $('quiz-box').innerHTML = `<div class="prog"><span>3/3</span><i style="--w:100%"></i></div>
+    <div class="res"><h3>You are a ${m.toLowerCase()}, ${FOCUS[f]} listener.</h3>
+    <p>${MOOD[m]} What grabbed you first: ${f.toLowerCase()}. ${FULL[l]}</p>
+    <button class="btn fill" id="restart">RESTART THE QUIZ</button></div>`;
+  $('restart').onclick = () => { qi=0; ans=[]; renderQ(); };
+}
+renderQ();
+
+/* ---------- Insights (illustrative data) ---------- */
+const SETS = [
+  [["Emotional",32],["Dreamy",25],["Energetic",18],["Mysterious",15],["Experimental",10]],
+  [["Overall atmosphere",35],["Vocals",27],["Instrumentals",18],["Lyrics",12],["Production",8]]];
+document.querySelectorAll('.bars').forEach(c=>{
+  SETS[+c.dataset.set].forEach(([n,v])=>{
+    c.insertAdjacentHTML('beforeend',`<div class="row"><div><span>${n}</span><span>${v}%</span></div><i><b data-w="${v}"></b></i></div>`);
+  });
+});
+const RING = [["Definitely",58,"#b9a7ee"],["Maybe",30,"#dba3b5"],["Probably not",12,"#6e6a75"]];
+const C = 2*Math.PI*46; let off = 0;
+RING.forEach(([n,v,col])=>{
+  $('ring').insertAdjacentHTML('beforeend',`<circle class="seg" cx="60" cy="60" r="46" stroke="${col}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-off}" data-d="${v/100*C - 2} ${C}"/>`);
+  off += v/100*C;
+  $('leg').insertAdjacentHTML('beforeend',`<li style="--c:${col}"><span>${n}</span>${v}%</li>`);
+});
+/* Animate charts when scrolled into view */
+new IntersectionObserver((ents,ob)=>ents.forEach(e=>{
+  if(!e.isIntersecting) return;
+  document.querySelectorAll('.row b').forEach(b=>b.style.width=b.dataset.w+'%');
+  document.querySelectorAll('.seg').forEach(s=>s.setAttribute('stroke-dasharray',s.dataset.d));
+  ob.disconnect();
+}),{threshold:.3}).observe($('insights'));
+
+/* ---------- Comparison ---------- */
+let numT;
+function showCmp(i){
+  const a = ALBUMS[i];
+  document.querySelectorAll('#pick button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  $('c-img').style.display=''; $('c-img').src=a.cover; $('c-img').alt=`Cover of ${a.title} by ${a.artist}`;
+  $('c-ph').innerHTML=a.cover;
+  $('c-artist').textContent=a.artist; $('c-title').textContent=a.title; $('c-desc').textContent=a.short;
+  $('c-meter').style.width=a.interest+'%';
+  clearInterval(numT); let n = +$('c-num').textContent;
+  numT = setInterval(()=>{ n += n<a.interest?1:-1; $('c-num').textContent=n; if(n===a.interest) clearInterval(numT); },14);
+}
+$('c-img').onerror = function(){ this.style.display='none'; };
+ALBUMS.forEach((a,i)=>{
+  const li = document.createElement('li');
+  li.innerHTML = `<button aria-pressed="false"><img src="${a.cover}" alt="" onerror="this.style.visibility='hidden'"><span>${a.title}<small>${a.artist}</small></span></button>`;
+  li.firstChild.onclick = () => showCmp(i);
+  $('pick').appendChild(li);
+});
+showCmp(0);
+
+/* ---------- Misc ---------- */
+$('top').onclick = () => window.scrollTo({top:0,behavior:'smooth'});
+</script>
+</body>
+</html>
